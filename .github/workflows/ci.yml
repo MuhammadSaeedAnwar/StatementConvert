@@ -35,6 +35,20 @@ jobs:
     - name: Test lockfile consistency
       run: |
         npm ls --depth=0
+    - name: Type-check and test export and schema compatibility
+      run: |-
+        npm run check
+        node_modules/.bin/tsx tests/compatibility.ts
+    - name: Build and smoke-test the production server
+      run: |
+        npm run build
+        test -s dist/public/index.html
+        test -d dist/public/cmaps
+        NODE_ENV=production PORT=5199 node dist/index.js &
+        pid=$!
+        trap 'kill "$pid" 2>/dev/null || true' EXIT
+        curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:5199/api/health | grep -F '"ok":true'
+        curl --fail http://127.0.0.1:5199/ | grep -F 'id="root"'
   npm-audit:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -48,4 +62,4 @@ jobs:
         package-manager-cache: false
     - name: Audit lockfile
       run: |
-        npm audit --audit-level=high
+        npm audit --audit-level=moderate

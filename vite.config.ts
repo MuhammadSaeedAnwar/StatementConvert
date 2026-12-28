@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { cpSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
@@ -6,6 +7,13 @@ import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: "local-pdf-cmaps",
+      closeBundle() {
+        cpSync("node_modules/pdfjs-dist/cmaps", "dist/public/cmaps", { recursive: true });
+      },
+      apply: "build",
+    },
     runtimeErrorOverlay(),
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
